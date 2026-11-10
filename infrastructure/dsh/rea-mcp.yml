@@ -1,0 +1,31 @@
+# DeepSeek Harness overlay: expose the rea MCP server as dsh tools.
+#
+# Boot with:
+#   dsh web --patch /workspaces/agent-mothership/infrastructure/dsh/rea-mcp.yml
+#
+# Patch dialect: an entry with `insert:` appends new entries to the profile's
+# entry list. Other patches replace supplied fields (config replaced wholesale).
+#
+# Tools appear to the model as mcp__rea__<tool>, e.g. mcp__rea__open_binary.
+# GHIDRA_INSTALL_DIR / JAVA_HOME are required for native analysis; without them
+# rea still serves the engine-free tools: EVM, JavaScript/Electron, plist, artifacts.
+
+- insert:
+    - id: mcp-rea
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: rea
+        transport: stdio
+        command: npx
+        args:
+          - '-y'
+          - 'rea-agents@6.0.0'
+          - 'mcp'
+        env:
+          GHIDRA_INSTALL_DIR: /opt/ghidra_12.1.4_PUBLIC
+          JAVA_HOME: /opt/jdk-21.0.12.1+1
+        # Ghidra headless decompiles run 30-60s; the default 60s cut them off.
+        toolCallTimeoutMs: 300000
+        startupTimeoutMs: 120000
+        reconnect:
+          enabled: true

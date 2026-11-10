@@ -1,6 +1,31 @@
 # Session Memory — Read at Every Startup
 
-**Last active session:** July 6, 2026 (Gemini proxy: tool calls PARTIALLY working, 2 bugs remaining)
+**Last active session:** November 10, 2026 (dsh wired to rea; credential-capture fork live)
+**Next session priority:** add a model provider key to dsh and run the end-to-end test
+
+## ⚠️ Active handoff — read this first
+
+Full job spec: **`CONTEXT.md` → "NEXT SESSION JOB"**. Short form:
+
+**A. dsh → rea: WIRED, BOOTED, not end-to-end tested.** Overlay is
+`infrastructure/dsh/rea-mcp.yml`; boot with
+`npx -y @deepseek-ai/dsh web --patch …/rea-mcp.yml --no-open` → `127.0.0.1:3080`.
+dsh spawned its own rea child carrying `GHIDRA_INSTALL_DIR` / `JAVA_HOME`, so the
+overlay applied. **Blocker:** no model provider key — `~/.dsh/.credentials.yaml` has no
+records and no provider env vars exist. Add one (Settings → Models) to finish.
+
+**B. Credential-capture fork: LIVE, UNCOMMITTED.** All tests green (527 boundary +
+conformance, 97 credential unit). Live because the global `rea-agents` install is a
+**symlink to this checkout** — `npx -y rea-agents@6.0.0` resolves it. Proof: live schema
+has `headers_allowlisted: {type: "boolean"}` + `responses[].headers`; upstream has
+`const true` and no `headers`. **Remaining: commit.**
+
+**MCP outage note:** OpenCode does not respawn a dead MCP child. Fix without killing the
+service: `opencode api experimental.mcp.connect --param server=rea`. Procedure and
+gotchas in **`CONTEXT.md` → "MCP lifecycle"**.
+
+Ghidra 12.1.4 + JDK 21 are installed at `/opt/` and report healthy in `rea doctor` —
+do not reinstall.
 
 ## What's Installed
 
@@ -19,7 +44,7 @@
 
 2. **Load superpowers skills** using the `skill` tool when tasks match.
 
-3. **Check CONTEXT.md** for full operational context (Track A: Ivanti RE, Track B: Anthropic bounty).
+3. **Check CONTEXT.md** for project context (environment + REA status).
 
 ## Last State — Pre-Reorg
 
