@@ -6,9 +6,8 @@
 
 | Path | Purpose |
 |------|---------|
-| `CONTEXT.md` | Full operational context — Track A (Ivanti RE) + Track B (Anthropic bounty) |
-| `RESEARCH.md` | Ivanti protocol RE findings |
-| `GOLDEN_KEY.md` | Ivanti admin bypass / key finding |
+| `CONTEXT.md` | Project context — environment, REA status, working notes |
+| `SESSION_MEMORY.md` | Session startup memory |
 | `README.md` | This file — AI directory map |
 
 ## `bounties/` — Anthropic HackerOne Bounty (Track B)
@@ -28,8 +27,6 @@ Security research findings, session notes, recon results, research docs.
 | `gameplan-doordash.md` | DoorDash attack gameplan (4 phases) |
 | `cloudflare-leaks.md` | Cloudflare leak/origin IP findings |
 | `session-notes.md` | Daily session notes (DoorDash testing) |
-| `session_plan.md` | Ivanti session 3 plan — RPC + network pivot |
-| `github-repos.md` | GitHub repos research for Claude Code free usage |
 | `prompt-to-gemini.md` | Gemini prompt — provider mode auth bypass debrief |
 | `prompt-to-grok.md` | Grok prompt — attack vector brainstorming |
 | `tool-inventory.md` | Tool inventory (go binaries, Python scanners) installed on PC |
@@ -147,25 +144,18 @@ Security research findings, session notes, recon results, research docs.
 
 ## `infrastructure/` — Deployment & Operations
 
-### `web-terminal/` — Beacon relay server
+### `web-terminal/` — Web terminal server
 
-The express server + public assets served to target PCs during operations.
+Express + WebSocket server exposing an xterm.js terminal backed by `node-pty`.
 
 | Key file | Purpose |
 |----------|---------|
-| `server.js` | Express + WebSocket beacon relay server |
+| `server.js` | Express + WebSocket PTY terminal |
 | `package.json` | Node deps |
-| `beacon_persist.py` | Persistent beacon script |
-| `deploy_beacon.py` | Beacon deployment script |
 | `public/index.html` | Terminal UI (xterm.js) |
-| `public/connect-schtasks.hta` | HTA payload for AppLocker-bypass delivery |
-| `verification.json` | Authorization code database for CISA IOD verification portal |
-| `/verify/:code` route | Dynamic verification portal — CISA-branded, real-time auth validation |
+| `verification.json` | Authorization code database for the `/verify` portal |
+| `/verify/:code` route | Verification portal |
 | `/api/verify/:code` route | Machine-readable JSON verification API |
-| `public/beacon-launch.vbs` | VBS launcher for beacon |
-| `public/scripts/` | PowerShell scripts deployed to target PC (bypass_admin, schtasks_sideload, rpc_test, run_patched, etc.) |
-| `public/dll/STServiceProcess.dll` | Proxy DLL for Ivanti sideloading |
-| `public/AgentUpdateUI.dll` | Agent update UI DLL |
 
 ### `home-server/` — 24/7 server setup
 
@@ -175,25 +165,6 @@ The express server + public assets served to target PCs during operations.
 | `Dockerfile` | Docker deployment |
 | `cloudflare.service` | Auto-start tunnel on boot |
 | `start-tunnel.sh` | Start Cloudflare tunnel |
-| `start-daily.sh` | Daily restart script |
-
-### `proxy_dll/` — Ivanti Proxy DLL (Track A)
-
-| File | Purpose |
-|------|---------|
-| `dllmain.c` | DLL proxy main — for STServiceProcess.dll hijacking |
-| `STServiceProcess.def` | Module definition file |
-| `STServiceProcess.dll` | Compiled proxy DLL |
-| `libSTServiceProcess.a` | Import library |
-
-### `spartacus/` — DLL Hijack Scanner
-
-| File | Purpose |
-|------|---------|
-| `Spartacus.exe` | Compiled DLL hijack scanner executable |
-| `CommandLineGenerator.html` | Command line generator UI |
-| `Examples.md` | Usage examples |
-| `Assets/` | Prototypes CSV, solution files, proxy.rc, dllmain.cpp |
 
 ### `scripts/` — Shell Scripts
 
@@ -205,9 +176,7 @@ The express server + public assets served to target PCs during operations.
 
 ## `data/` — Data Files
 
-| File | Purpose |
-|------|---------|
-| `wietze_dll_hijack_candidates.csv` | Wietze's DLL hijack candidate database (78KB) |
+Local datasets used by analysis scripts.
 
 ## `infrastructure/plugins/` — OpenCode Plugins
 
