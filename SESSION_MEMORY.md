@@ -1,58 +1,94 @@
 # Session Memory — Read at Every Startup
 
-**Last active session:** November 10, 2026 (dsh wired to rea; credential-capture fork live)
-**Next session priority:** add a model provider key to dsh and run the end-to-end test
+**Last verified:** November 27, 2026 (REA 6.8.0 fork live; `check:fast` green; docs synced)
+**Next session priority:** finish the jscpd pseudocode step, pick S3 scope, repoint dsh's
+6.0.0 overlay, and decide where to push the engine fork. GAMEPLAN step 0 is DONE.
+
+## Update — 2026-11-10 (late)
+
+- **dsh model key: closed as a non-requirement.** Operator runs the agent as the model;
+  dsh stays a driving surface. Do not chase a provider key. `~/.dsh/.credentials.yaml`
+  has only the browser-session grant, and that is fine.
+- **Fork: committed** as `46f8c3c` in `reverse-engineer-anything` (clean tree, `dist/`
+  19:01, live through the `rea-agents` symlink). Nothing left to commit there.
+- **Proven live, not just unit-tested:** a HAR with a bearer token and session cookie
+  keeps both through the CLI *and* through the live MCP server
+  (`npx -y rea-agents@6.0.0 mcp`), same evidence id `ev_58c3ab0b…`; with
+  `REA_CAPTURE_CREDENTIALS=0` both are redacted. Fixture `/tmp/capture-proof.har`,
+  probe `/tmp/mcp-proof.mjs` (move into `tools/` if it should survive).
+- **Ledger is live:** 2 artifacts / 381 findings in `tools/runner/ledger/ledger.db`
+  (turbo + jscpd). Run report: `findings/s1-s2-run-2026-11-10.md`.
+- **Two REA quirks found:** `search` literal mode is substring over *defined strings*
+  only, so raw `.rodata` blobs can be invisible (`min-tokens` in jscpd is one); and
+  `--snapshot` is evidence-only, so every CLI op pays a full Ghidra import (~4 min /
+  4 MiB DWARF binary). Chain ops or budget one import per binary.
+- **MCP argument case:** snake_case (`capture_path`) over the wire, kebab-case on the CLI.
 
 ## ⚠️ Active handoff — read this first
 
 Full job spec: **`CONTEXT.md` → "NEXT SESSION JOB"**. Short form:
 
-**A. dsh → rea: WIRED, BOOTED, not end-to-end tested.** Overlay is
-`infrastructure/dsh/rea-mcp.yml`; boot with
-`npx -y @deepseek-ai/dsh web --patch …/rea-mcp.yml --no-open` → `127.0.0.1:3080`.
-dsh spawned its own rea child carrying `GHIDRA_INSTALL_DIR` / `JAVA_HOME`, so the
-overlay applied. **Blocker:** no model provider key — `~/.dsh/.credentials.yaml` has no
-records and no provider env vars exist. Add one (Settings → Models) to finish.
+**A. dsh → rea: WIRED, CURRENTLY DOWN, no key needed.** Overlay is
+`infrastructure/dsh/rea-mcp.yml`; it still pins `rea-agents@6.0.0` and must be
+repointed at `upgrade-6.8/scripts/rea.mjs`. On 2026-11-27 nothing listens on :3080.
+Its earlier boot proved the dsh rea child inherited `GHIDRA_INSTALL_DIR` / `JAVA_HOME`.
+A model provider key was never a requirement — the agent in this session is the brain.
 
-**B. Credential-capture fork: LIVE, UNCOMMITTED.** All tests green (527 boundary +
-conformance, 97 credential unit). Live because the global `rea-agents` install is a
-**symlink to this checkout** — `npx -y rea-agents@6.0.0` resolves it. Proof: live schema
-has `headers_allowlisted: {type: "boolean"}` + `responses[].headers`; upstream has
-`const true` and no `headers`. **Remaining: commit.**
+**B. Credential-capture fork: LIVE, COMMITTED, PROVEN (2026-11-13).** Served from
+`upgrade-6.8/` (v6.8.0, patch commit `0b625a2fb` + finishing fix `c1617aa35`). The
+`rea` MCP entry in `~/.config/opencode/opencode.json` now points at
+`/workspaces/agent-mothership/upgrade-6.8/scripts/rea.mjs` with
+`REA_CAPTURE_CREDENTIALS=1`; OpenCode hot-reloaded and respawns it (`✓ rea connected`).
+Proof through the live server: MCP `inspect_web_network_capture` on a HAR with a
+bearer token + session cookie returns all values verbatim with the switch `1` and
+`null` with `0` (`node /tmp/rea-capture-proof.mjs --switch 0|1`).
+**Caveat:** live was stock 6.9.0 before this; 6.9.0 ships `dist/` only (no source at
+`/opt/node-24.22.3/lib/node_modules/rea-agents`), so the patch cannot be ported to it
+until source is available — 6.8.0 is now served deliberately. Full record:
+`REA_CREDENTIAL_CAPTURE.md` §4a/§4b.
+**Updated 2026-11-27:** `npm run check:fast` in `upgrade-6.8` passes (typecheck + lint,
+2/2, 31s). **Remaining:** decide the engine push target — its `origin` is a third-party
+GitHub account — and port the patch to 6.9+ only when that source is available.
 
 **MCP outage note:** OpenCode does not respawn a dead MCP child. Fix without killing the
 service: `opencode api experimental.mcp.connect --param server=rea`. Procedure and
 gotchas in **`CONTEXT.md` → "MCP lifecycle"**.
 
-Ghidra 12.1.4 + JDK 21 are installed at `/opt/` and report healthy in `rea doctor` —
-do not reinstall.
+Ghidra 12.1.4 + JDK 21 are installed at `/opt/` — do not reinstall. `rea doctor`
+reads its own shell env and lies about them; ask the live MCP server.
 
 ## What's Installed
 
 | Plugin | Purpose | Status |
 |--------|---------|--------|
 | **Superpowers** (`obra/superpowers`) | 16 skill workflows (brainstorming, TDD, subagent-dev, review, etc.) | Active |
-| **Headroom** (`headroomlabs-ai/headroom`) | Context compression proxy (60-95% token reduction) | Active |
-| **headroom-opencode** | In-process transport interception + retrieve tool | Active |
+| **REA skill** (`.agents/skills/`) | REA routing + evidence workflow | Active; hash pinned in `skills-lock.json` |
+| **Headroom** (`headroomlabs-ai/headroom`) | Context compression proxy | Not running on 2026-11-27; CLI missing |
+| **headroom-opencode** | In-process transport interception + retrieve tool | Configured, proxy down |
 
 ## Session Startup Checklist
 
-1. **Start headroom proxy** (if not running):
+1. **Verify live state, don't trust the log:**
    ```bash
-   ./scripts/session-start.sh
+   opencode mcp list
+   python3 tools/doctor.py
+   node tools/runner/runner.mjs status
    ```
 
 2. **Load superpowers skills** using the `skill` tool when tasks match.
 
-3. **Check CONTEXT.md** for project context (environment + REA status).
+3. **Check CONTEXT.md** → **NEXT SESSION JOB** for project context and current work.
+
+4. **Headroom proxy only if you need it:** `./scripts/session-start.sh`
+   (it installs the CLI and starts :8787; it is not running by default).
 
 ## Last State — Pre-Reorg
 
 - Repo fully reorganized: `findings/`, `tools/`, `data/`, `infrastructure/` 
-- Anthropic bounty submission stashed at `.submission/` (gitignored) — NOT yet submitted
+- No bounty submission stash exists on this box (`bounties/` holds methodology + README)
 - Both plugins configured in `.opencode/opencode.json`
-- Headroom proxy running on port 8787
-- `HEADROOM_PROXY_URL` should be set before opencode starts
+- Headroom proxy was running on 8787 then; it is **down** as of 2026-11-27
+- This section is historical — use the verified state at the top of this file
 
 ## 🆕 Gemini Proxy — Session Hijacking (July 5, 2026)
 

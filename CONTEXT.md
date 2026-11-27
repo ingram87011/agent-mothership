@@ -8,10 +8,17 @@ browser terminal backed by `node-pty`, optionally reachable through a Cloudflare
 | Path | What it is |
 |---|---|
 | `web-terminal/` | Express server, PTY WebSocket bridge, static UI |
-| `reverse-engineer-anything/` | REA v6.0.0 checkout; the global `rea` binary symlinks here |
-| `.agents/skills/reverse-engineer-anything/` | REA skill, pinned in `skills-lock.json` |
+| `upgrade-6.8/` | **Live REA engine** — patched v6.8.0 git worktree, served by the MCP child |
+| `reverse-engineer-anything/` | Legacy REA v6.0.0 fork checkout; `upgrade-6.8` is a worktree of this repo |
+| `tools/runner/` | Content-addressed discovery/triage ledger (`ledger/ledger.db`) |
+| `.agents/skills/reverse-engineer-anything/` | REA skill, hash pinned in `skills-lock.json` |
 | `findings/`, `bounties/`, `tools/` | Research notes and helper scripts |
 | `resume/`, `scratch/`, `infrastructure/` | Misc |
+
+**Verified 2026-11-27:** OpenCode's `rea` MCP child is
+`/opt/node-24.22.3/bin/node /workspaces/agent-mothership/upgrade-6.8/scripts/rea.mjs mcp`
+(`✓ rea connected`). It is not the `npx rea-agents@6.0.0` command described in older notes.
+`npm run check:fast` in `upgrade-6.8` passes (typecheck + lint).
 
 ## Environment
 
@@ -19,47 +26,43 @@ GitHub Codespace `congenial-winner-jrrjpr5wx6g9hpjq6` — Debian 12 (bookworm), 
 `6.8.0-1064-azure`, 4 vCPU (AMD EPYC 7763), 15 GiB RAM, 32 GB disk, no GPU.
 Running as `root`. Forwarded ports are published on `app.github.dev`.
 
-## REA status
+## REA status — verified 2026-11-27
 
-- MCP server live: `rea mcp`, v6.0.0, 138 tools / 94 CLI commands / 6 prompts
-  (killed once on 2026-11-10; reconnected via `opencode api experimental.mcp.connect` —
-  see **MCP lifecycle** below before assuming it is down)
-- Works with no external engine: `analyze-javascript-application` (internal Babel),
-  `inspect-evm-interface` (evmole)
-- Blocked on this image:
-  - native analysis — Hopper and IDA unavailable; **Ghidra 12.1.4 + JDK 21 are installed**
-    at `/opt/ghidra_12.1.4_PUBLIC` and `/opt/jdk-21.0.12.1+1`, wired via the OpenCode
-    MCP config, and report healthy in `rea doctor`
-  - `inspect-binary-layout` — needs `REA_PWNTOOLS_PYTHON` (pwntools 4.15.0, pyelftools 0.33,
-    Unicorn 2.1.2); image has no pip, ensurepip, or venv
-  - `recover-javascript-sources` — needs `REA_WAKARU_COMMAND` (Wakaru 1.13.0)
+- MCP server: **connected**, `rea-agents@6.8.0` patched fork (229 tools in the catalog;
+  the old 138-tool / 6.0.0 numbers describe `reverse-engineer-anything/` only).
+- Engine-free paths: JS/Electron application graph, EVM, managed code, artifact graph,
+  HAR/network capture, Go/Rust/SQLite/PE/WASM/packet/signal adapters in 6.8.0.
+- Native: Ghidra 12.1.4 + JDK 21 at `/opt/ghidra_12.1.4_PUBLIC` and
+  `/opt/jdk-21.0.12.1+1`, wired via MCP env. Hopper (macOS only) and licensed IDA
+  remain unavailable. `rea doctor` is unreliable here — ask the live server.
+- Provider commands wired in `~/.config/opencode/opencode.json`: pwntools, binwalk,
+  unblob, WABT, JADX, sigrok, Chromium, Wakaru. `python3 tools/doctor.py` is the
+  current inventory check; GAMEPLAN §3 is the current capability table.
 
-## REA fork — credential capture (active work)
+## REA fork — credential capture (live)
 
-Local fork strips no transport credentials by default. Switch: `REA_CAPTURE_CREDENTIALS`
-(`"1"` default, `"0"` = upstream). Source done + tested + **built into `dist/`**
-(`dist/main.js`, 2026-11-10 19:01). **Uncommitted.**
+Two checkouts, same fork lineage:
 
-**The fork is live.** `/usr/local/share/npm-global/lib/node_modules/rea-agents` is a
-symlink to this checkout, and `npx -y rea-agents@6.0.0` resolves that global bin, so the
-running MCP child is `node /usr/local/share/npm-global/bin/rea mcp` → the fork's
-`scripts/rea.mjs`. Verified: the live tool schema exposes
-`metadata.headers_allowlisted: {type: "boolean"}` and
-`metadata.responses[].headers`, which upstream pins to `const true` / omits.
+| Path | Version | Role |
+|---|---|---|
+| `reverse-engineer-anything/` | 6.0.0 | legacy fork, commit `46f8c3cbf` |
+| `upgrade-6.8/` | 6.8.0 | **live engine**, worktree, commits `0b625a2fb` + `c1617aa35` |
 
-Full handoff, code map, verification ledger, and the Ghidra plan:
+Switch: `REA_CAPTURE_CREDENTIALS` (`"1"` live, `"0"` = upstream redaction). The live
+schema exposes `metadata.headers_allowlisted: {type: "boolean"}` and
+`metadata.responses[].headers`; upstream pins `const true` / omits them.
+
+Verified: 527 conformance/boundary + 97 credential-capture tests passed, `dist/`
+built, and `npm run check:fast` in `upgrade-6.8` passes (typecheck + lint, 2/2).
+Both checkouts have local commits; **neither has been pushed.** The fork repo's
+`origin` is `github.com/NabilRFG12/Reverse-Engineer-anything.git`, so the push
+target needs an operator decision before anything leaves the box.
+
+Full handoff, code map, and verification ledger:
 **[`REA_CREDENTIAL_CAPTURE.md`](REA_CREDENTIAL_CAPTURE.md)** — read it before
-touching `reverse-engineer-anything/`.
-
-Next session: nothing to build. Tests are green (`tests/boundary/{mcp,cli}` +
-`tests/conformance`: 527 passed, 24 skipped; credential-capture unit tests: 97 passed)
-and `dist/` is current. Remaining: **commit the fork**, and decide whether to keep the
-`npx` command or pin the config at the absolute script path for clarity.
-
-**No caveat needed:** the `npx -y rea-agents@6.0.0` command resolves the global
-`rea-agents` symlink, which points at this checkout — so the fork *is* what runs. If that
-symlink is ever replaced by a real registry install, the fork goes dark and the config
-must be repointed at `node …/reverse-engineer-anything/scripts/rea.mjs mcp`.
+touching the engine. The config is already pinned at
+`/workspaces/agent-mothership/upgrade-6.8/scripts/rea.mjs mcp`; do not revert it
+to the `npx` command.
 
 ## MCP lifecycle — READ THIS FIRST IF `rea_*` TOOLS ARE MISSING
 
@@ -75,7 +78,7 @@ opencode mcp list                      # confirm failed
 opencode service status                # prints server URL, e.g. http://127.0.0.1:49374
 opencode api experimental.mcp.connect --param server=rea
 opencode mcp list                      # expect: ✓ rea  connected
-ps -eo pid,ppid,cmd | grep rea-agents  # expect npm exec rea-agents@6.0.0 mcp under the service PID
+ps -eo pid,ppid,cmd | grep -E 'rea\.mjs|rea-agents'  # expect upgrade-6.8/scripts/rea.mjs mcp under the service PID
 ```
 
 - Operation IDs come from `opencode api GET /openapi.json`. Relevant routes:
@@ -88,59 +91,59 @@ ps -eo pid,ppid,cmd | grep rea-agents  # expect npm exec rea-agents@6.0.0 mcp un
   A transport error instead means the reconnect did not take.
 - Last resort only: `opencode service restart` — that drops every live session.
 
-Config lives in `~/.config/opencode/opencode.json` (`npx -y rea-agents@6.0.0 mcp`, with
-`GHIDRA_INSTALL_DIR=/opt/ghidra_12.1.4_PUBLIC`, `JAVA_HOME=/opt/jdk-21.0.12.1+1`).
+Config lives in `~/.config/opencode/opencode.json` — command
+`/opt/node-24.22.3/bin/node /workspaces/agent-mothership/upgrade-6.8/scripts/rea.mjs mcp`,
+with `GHIDRA_INSTALL_DIR=/opt/ghidra_12.1.4_PUBLIC`, `JAVA_HOME=/opt/jdk-21.0.12.1+1`,
+`REA_CAPTURE_CREDENTIALS=1`, and the provider paths listed in `REA status` above.
 The package itself handshakes fine over raw stdio, so a `failed` status means a killed
 child or a stale connection — not a broken install.
 
-## NEXT SESSION JOB — 2026-11-10 handoff
+## NEXT SESSION JOB — 2026-11-27 handoff
 
-**Status: both workstreams done.** dsh is wired and booted; the fork is built, tested, and
-live. What remains is a commit and a provider key (see the end of this section).
+**Done:** dsh wiring, fork capture, live MCP, ledger, S1/S2 smoke tests.
+**Open:** engine push target, dsh refresh, S2 final step, S3 corpus run.
 
-### A. DeepSeek Harness (`dsh`) → `rea` — WIRED, BOOTED
+### A. DeepSeek Harness (`dsh`) → `rea` — WIRED, CURRENTLY DOWN
 
 Overlay: **`infrastructure/dsh/rea-mcp.yml`** (patch dialect: an entry with `insert:`
 appends to the profile entry list; a bare `- id:` patch tries to *modify* an existing
-entry and fails with `entry "mcp-rea" not found`).
+entry and fails with `entry "mcp-rea" not found`). It still launches
+`npx -y rea-agents@6.0.0`, so repoint it at `upgrade-6.8/scripts/rea.mjs` before boot.
 
 ```sh
-npx -y @deepseek-ai/dsh web --patch /workspaces/agent-mothership/infrastructure/dsh/rea-mcp.yml --no-open
+dsh web --patch /workspaces/agent-mothership/infrastructure/dsh/rea-mcp.yml --no-open
 ```
 
-- Web UI: `http://127.0.0.1:3080/?token=…` (token is printed once at boot; the query
-  string sets an `dsh-auth-*` cookie — a bearer header alone gets 401)
-- dsh version: `0.2.2-rc.1`; state under `~/.dsh` (profiles/web, storages, credentials)
-- Verified: dsh spawned its own rea child (`npm exec rea-agents@6.0.0 mcp` →
-  `node /usr/local/share/npm-global/bin/rea mcp`) and that child carries
-  `GHIDRA_INSTALL_DIR` / `JAVA_HOME`, so the overlay applied
-- **Not verified:** a real model turn. `~/.dsh/.credentials.yaml` has no provider
-  records and no provider keys are in the environment. Add a key in Settings → Models
-  (DeepSeek, `anthropic`, `openai`, `moonshotai`, `zai`) to finish the end-to-end test
+- Web UI was `http://127.0.0.1:3080/?token=…` (query string sets the auth cookie).
+  On 2026-11-27 nothing listens on :3080.
+- dsh version: `0.2.2-rc.1`; state under `~/.dsh` (profiles/web, storages, credentials).
+- **No model key needed.** dsh is a driving surface, not the brain. Its earlier boot
+  proved its rea child inherited `GHIDRA_INSTALL_DIR` / `JAVA_HOME`.
+- Why keep it: MCP auto-reconnect, `mcp-manager` restart/probe, namespaced
+  `mcp__rea__*` tools, `${credential:REF}` redaction, `subagent`/`jobs`/`schedule`.
+  Gap: no MCP prompt templates, so rea's prompts don't port.
 
-Why dsh over OpenCode for this: MCP auto-reconnect (`reconnect.enabled: true`),
-`mcp-manager` restart/probe, real per-call/startup timeouts, namespaced `mcp__rea__*`
-tools so two instances can run side by side, `${credential:REF}` templates with
-redaction, and `subagent`/`jobs`/`schedule` for parallel analysis. Gap: dsh does **not**
-support MCP prompt templates, so rea's 6 prompts don't port.
+Resource ceiling: 4 vCPU / 15 GiB, 1–2 GB per Ghidra session — never point both
+harnesses at the same target at once.
 
-Verification path once a key exists: `open_binary` on `/usr/bin/true` → `list_procedures`
-→ `procedure_pseudo_code _start`. Resource ceiling: 4 vCPU / 15 GiB, 1–2 GB per Ghidra
-session — don't point both harnesses at the same target at once.
+### B. Credential-capture fork — LIVE, LOCAL COMMITS, NOT PUSHED
 
-### B. Credential-capture fork — LIVE, UNCOMMITTED
+- Checkouts/commits: `reverse-engineer-anything/` `46f8c3cbf` (6.0.0) and
+  `upgrade-6.8/` `0b625a2fb` + `c1617aa35` (6.8.0 worktree, detached HEAD).
+- Tests: 527 boundary/conformance passed, 24 skipped; 97 credential-capture passed.
+  `npm run check:fast` passes on 6.8.0 as of 2026-11-27.
+- MCP config already pins the absolute 6.8.0 script path; proof of capture is in
+  `REA_CREDENTIAL_CAPTURE.md` §4a/§4b.
+- **Operator decision:** the fork's `origin` is a third-party GitHub account
+  (`NabilRFG12/Reverse-Engineer-anything.git`). Committing locally is done; pushing
+  there needs an explicit target. Do not silently push the engine off-box.
 
-- `tests/boundary/{mcp,cli}` + `tests/conformance`: **527 passed, 24 skipped, 111 files**
-- credential-capture unit tests (`CdpSafeMetadata`, `CaptureRedaction`, `HarCapture`,
-  `PlaywrightScenarioNetwork`): **97 passed**
-- `dist/` current (2026-11-10 19:01)
-- Live because the global `rea-agents` install is a **symlink to this checkout**
-- Proof the fork is serving: live schema has `headers_allowlisted: {type: "boolean"}`
-  and `responses[].headers`; upstream has `const true` and no `headers`
+### C. The actual work — ledger loop
 
-**Remaining:** commit the fork (`src/browser/*`, `src/config/environment.ts`,
-`src/domain/browserObservationSchemas.ts`, new `src/browser/captureCredentials.ts`),
-then decide whether to pin the MCP command at the absolute script path.
+`node tools/runner/runner.mjs status` → 4 artifacts / 529 findings / **0 analyzed**.
+Ledger location is settled: `tools/runner/ledger/ledger.db`. Next: finish S2's
+function-level pseudocode with an Evidence ID, then run S3 over a real corpus.
+See `GAMEPLAN.md` §6/§8 for the loop and the showcase arc.
 
 ## Working notes
 

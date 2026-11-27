@@ -1,0 +1,4 @@
+ledger/
+*.db
+*.db-wal
+*.db-shm
