@@ -109,7 +109,8 @@ Electron-fuse offline inspection, and retained-evidence paging.
 
 Done as commits `0b625a2fb` + `c1617aa35` in the `upgrade-6.8` worktree. Capability won
 and the credential patch came with it. The fork repo's `origin` is a third-party GitHub
-account — commits are local only until an operator picks a push target.
+account — commits stay local, with a verified patch set at
+`patches/rea-credential-capture-6.8/`.
 
 ### Step 1 — legacy 6.0.0 baseline (zero installs)
 
@@ -287,8 +288,8 @@ S3 is the actual system and has not run. Ledger today: 4 artifacts / 529 finding
 2. **Step 2 installs** — ✅ settled, done; `doctor.py` = 0 optional gaps.
 3. **Scope of S3** — ❌ OPEN: local directory crawl, GitHub topic, or registry packages.
 4. **Ledger location** — ✅ settled: `tools/runner/ledger/ledger.db`.
-5. **Engine push target** — ❌ OPEN: `reverse-engineer-anything` origin is a third-party
-   GitHub account. Do not push until the operator names a destination.
+5. **Engine push target** — ✅ settled 2026-11-27: no push to the third-party fork origin;
+   durable patches live in `patches/rea-credential-capture-6.8/`.
 
 No brain decision on the work itself. I run it.
 

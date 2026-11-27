@@ -113,6 +113,8 @@ before starting. The old "wire dsh / make the fork live" handoff is DONE. Don't 
 - Ledger `tools/runner/ledger/ledger.db`: 4 artifacts, 529 findings, **0 analyzed**.
   S2's final pseudocode step and the S3 corpus run are the open work.
 - `npm run check:fast` in `upgrade-6.8` passes (typecheck + lint, 2/2).
+- Engine commits stay local; the durable copy is the verified patch set at
+  `patches/rea-credential-capture-6.8/`.
 - Most GAMEPLAN Step 2 tools are installed. Check `findings/tool-inventory.md` or
   `python3 tools/doctor.py` before calling anything "missing." Old docs lie.
 

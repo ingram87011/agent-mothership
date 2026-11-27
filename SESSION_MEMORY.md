@@ -2,7 +2,7 @@
 
 **Last verified:** November 27, 2026 (REA 6.8.0 fork live; `check:fast` green; docs synced)
 **Next session priority:** finish the jscpd pseudocode step, pick S3 scope, repoint dsh's
-6.0.0 overlay, and decide where to push the engine fork. GAMEPLAN step 0 is DONE.
+6.0.0 overlay. GAMEPLAN step 0 is DONE; engine work is preserved as local patches.
 
 ## Update — 2026-11-10 (late)
 
@@ -47,8 +47,9 @@ bearer token + session cookie returns all values verbatim with the switch `1` an
 until source is available — 6.8.0 is now served deliberately. Full record:
 `REA_CREDENTIAL_CAPTURE.md` §4a/§4b.
 **Updated 2026-11-27:** `npm run check:fast` in `upgrade-6.8` passes (typecheck + lint,
-2/2, 31s). **Remaining:** decide the engine push target — its `origin` is a third-party
-GitHub account — and port the patch to 6.9+ only when that source is available.
+2/2, 31s). Push target resolved: engine stays local, work exported as verified patches
+in `patches/rea-credential-capture-6.8/`. **Remaining:** port the patch to 6.9+ only
+when that source is available.
 
 **MCP outage note:** OpenCode does not respawn a dead MCP child. Fix without killing the
 service: `opencode api experimental.mcp.connect --param server=rea`. Procedure and

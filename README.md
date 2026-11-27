@@ -38,6 +38,7 @@ the running server.
 | `reverse-engineer-anything/` | Legacy v6.0.0 fork; `upgrade-6.8` is a worktree of this repo |
 | `.agents/skills/` | REA skill; hash pinned in `skills-lock.json` |
 | `tools/runner/` | Content-addressed discovery/triage ledger (`ledger/ledger.db`) |
+| `patches/rea-credential-capture-6.8/` | Durable two-commit patch set for stock REA 6.8.0 |
 | `tools/` | REA oracle helpers, recon/IDOR tooling, doctor, secret scan |
 | `findings/` | Run reports, origin-IP research, binary-diff notes |
 | `bounties/` | Methodology + README; no submission stash on this box |
@@ -81,6 +82,6 @@ the engine is broken.
 ## Git
 
 `origin` is `github.com/ingram87011/agent-mothership`. The engine fork's own
-`origin` is a third-party GitHub account, so engine pushes need an explicit
-operator decision — see `CONTEXT.md` → **NEXT SESSION JOB** §B. Secrets
-(`.env*`, `.submission/`, `tmp/`, logs) are gitignored.
+`origin` is a third-party GitHub account, so the engine worktree stays local and
+its work is preserved as patches in `patches/rea-credential-capture-6.8/`.
+Secrets (`.env*`, `.submission/`, `tmp/`, logs) are gitignored.

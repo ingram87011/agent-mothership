@@ -54,9 +54,11 @@ schema exposes `metadata.headers_allowlisted: {type: "boolean"}` and
 
 Verified: 527 conformance/boundary + 97 credential-capture tests passed, `dist/`
 built, and `npm run check:fast` in `upgrade-6.8` passes (typecheck + lint, 2/2).
-Both checkouts have local commits; **neither has been pushed.** The fork repo's
-`origin` is `github.com/NabilRFG12/Reverse-Engineer-anything.git`, so the push
-target needs an operator decision before anything leaves the box.
+The engine commits stay local — the fork repo's `origin` is
+`github.com/NabilRFG12/Reverse-Engineer-anything.git`, a third-party account.
+Operator decision 2026-11-27: preserve the work as a two-commit patch set at
+`patches/rea-credential-capture-6.8/` in this repo instead of pushing there.
+Patches were applied to stock 6.8.0 and verified to reproduce the live tip exactly.
 
 Full handoff, code map, and verification ledger:
 **[`REA_CREDENTIAL_CAPTURE.md`](REA_CREDENTIAL_CAPTURE.md)** — read it before
@@ -134,9 +136,9 @@ harnesses at the same target at once.
   `npm run check:fast` passes on 6.8.0 as of 2026-11-27.
 - MCP config already pins the absolute 6.8.0 script path; proof of capture is in
   `REA_CREDENTIAL_CAPTURE.md` §4a/§4b.
-- **Operator decision:** the fork's `origin` is a third-party GitHub account
-  (`NabilRFG12/Reverse-Engineer-anything.git`). Committing locally is done; pushing
-  there needs an explicit target. Do not silently push the engine off-box.
+- **Operator decision resolved:** the fork's `origin` is a third-party GitHub account
+  (`NabilRFG12/Reverse-Engineer-anything.git`). Work is preserved as patches in
+  `patches/rea-credential-capture-6.8/`; do not push the worktree to that origin.
 
 ### C. The actual work — ledger loop
 
